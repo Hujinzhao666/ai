@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Stylist - 你的智能造型师</title>
+    <style>
+        /* --- CSS Reset & Variables --- */
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4338ca;
+            --accent: #ec4899;
+            --bg-dark: #0f172a;
+            --text-light: #f8fafc;
+            --text-gray: #94a3b8;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --nav-height: 80px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body {
+            background-color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- iPhone 14 Pro Max Frame --- */
+        .phone-frame {
+            width: 430px; /* iPhone 14 Pro Max width scale */
+            height: 932px;
+            background: #000;
+            border-radius: 55px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 8px #333;
+            position: relative;
+            overflow: hidden;
+            border: 8px solid #1a1a1a;
+        }
+
+        /* Dynamic Island */
+        .dynamic-island {
+            position: absolute;
+            top: 11px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 35px;
+            background: #000;
+            border-radius: 20px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        /* Screen Content */
+        .screen {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: var(--nav-height); /* Space for bottom nav */
+        }
+
+        /* Scrollbar hide */
+        .screen::-webkit-scrollbar { display: none; }
+
+        /* --- Components --- */
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 80%;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            transition: transform 0.2s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-secondary {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            box-shadow: none;
+        }
+
+        .top-nav {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 900;
+            height: 40px;
+        }
+        .back-btn {
+            background: rgba(0,0,0,0.3);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: absolute;
+            bottom: 25px; /* Above home indicator */
+            left: 20px;
+            right: 20px;
+            height: 70px;
+            background: rgba(20, 20, 30, 0.85);
+            backdrop-filter: blur(20px);
+            border-radius: 35px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 999;
+            border: 1px solid var(--glass-border);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-gray);
+            font-size: 10px;
+            gap: 4px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        .nav-item.active { color: var(--accent); }
+        .nav-item svg { width: 24px; height: 24px; fill: currentColor; }
+
+        /* --- Pages --- */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform: scale(0.95);
+            background: var(--bg-dark);
+            padding-top: 60px; /* Safe area top */
+        }
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        /* Page 1: Home */
+        #page-home {
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at top right, #4f46e5, transparent 40%),
+                        radial-gradient(circle at bottom left, #db2777, transparent 40%),
+                        #0f172a;
+            text-align: center;
+            padding: 40px;
+        }
+        .logo-glow {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(to bottom right, #fff, #cbd5e1);
+            border-radius: 50%;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            box-shadow: 0 0 40px var(--primary);
+        }
+
+        /* Page 3: Camera */
+        #page-camera {
+            padding: 0;
+            background: #000;
+        }
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .scan-overlay {
+            position: absolute;
+            top: 15%;
+            left: 10%;
+            width: 80%;
+            height: 70%;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 20px;
+        }
+        .scan-line {
+            width: 100%;
+            height: 4px;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            position: absolute;
+            top: 0;
+            animation: scanning 2s infinite linear;
+        }
+        @keyframes scanning {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Page 4: AI Analysis */
+        #page-analysis {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .loader-circle {
+            width: 150px;
+            height: 150px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Page 5: Recommendations */
+        #page-recs {
+            display: block;
+            padding: 100px 20px 100px 20px; /* Extra padding for header/nav */
+        }
+        .section-title { font-size: 24px; font-weight: bold; margin-bottom: 20px; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        .card img { width: 100%; height: 200px; object-fit: cover; }
+        .card-info { padding: 10px; }
+        .card-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        .card-price { color: var(--accent); font-size: 14px; }
+
+        /* Page 7: Try On */
+        #page-tryon { padding: 0; }
+        .tryon-container {
+            position: relative;
+            height: 70%;
+            width: 100%;
+        }
+        .tryon-image { width: 100%; height: 100%; object-fit: cover; }
+        .tryon-controls {
+            padding: 20px;
+            background: linear-gradient(to top, #000, transparent);
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+        }
+        .product-details {
+            padding: 20px;
+            background: var(--bg-dark);
+            height: 30%;
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            margin-top: -30px;
+            position: relative;
+            z-index: 2;
+        }
+        .color-dots { display: flex; gap: 10px; margin: 10px 0; }
+        .dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+        .dot.selected { border-color: white; }
+
+        /* Page 8: Profile */
+        #page-profile { padding: 80px 20px; display: block; }
+        .profile-header { text-align: center; margin-bottom: 30px; }
+        .avatar { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--accent); margin-bottom: 10px; }
+        .menu-list { display: flex; flex-direction: column; gap: 10px; }
+        .menu-item {
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Page 9: Favorites */
+        #page-favorites { padding: 80px 20px; display: block; }
+
+        /* Home Indicator */
+        .home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 5px;
+            background: #fff;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+
+        /* Utility */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <div class="dynamic-island"></div>
+        
+        <div class="screen">
+            
+            <div class="top-nav" id="top-nav" style="display:none;">
+                <div class="back-btn" onclick="goBack()">
+                    <svg viewBox="0 0 24 24" width="24" fill="white"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                </div>
+                <div style="font-weight:600;" id="page-title">AI Stylist</div>
+                <div style="width:40px;"></div> </div>
+
+            <div id="page-home" class="page active">
+                <div class="logo-glow">✨</div>
+                <h1 style="font-size: 32px; margin-bottom: 10px;">AI Stylist</h1>
+                <p style="color: var(--text-gray); margin-bottom: 40px;">释放你的时尚潜力<br>AI 智能穿搭推荐</p>
+                <button class="btn" onclick="goToPage('page-guide')">开始体验</button>
+            </div>
+
+            <div id="page-guide" class="page" style="justify-content: center; align-items: center; padding: 40px;">
+                <h2 style="margin-bottom: 20px;">定制你的风格</h2>
+                <img src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" style="width:200px; border-radius:20px; margin-bottom:30px; opacity:0.8;">
+                <p style="color:var(--text-gray); text-align:center; margin-bottom: 30px;">
+                    我们将通过摄像头扫描您的身形和肤色，<br>为您生成最完美的穿搭方案。
+                </p>
+                <button class="btn" onclick="goToPage('page-camera')">下一步</button>
+            </div>
+
+            <div id="page-camera" class="page">
+                <div class="camera-feed">
+                    <div class="scan-overlay">
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+                <div style="position: absolute; bottom: 40px; width: 100%; text-align: center;">
+                    <p style="margin-bottom: 20px; background: rgba(0,0,0,0.5); display: inline-block; padding: 5px 15px; border-radius: 15px;">请将全身置于框内</p>
+                    <div onclick="startScan()" style="width: 70px; height: 70px; border-radius: 50%; border: 4px solid white; margin: 0 auto; background: rgba(255,255,255,0.2); cursor: pointer;"></div>
+                </div>
+            </div>
+
+            <div id="page-analysis" class="page">
+                <div class="loader-circle"></div>
+                <h3>AI 正在分析...</h3>
+                <p style="color: var(--text-gray); margin-top: 10px;">匹配肤色...<br>分析体型...<br>检索流行趋势...</p>
+            </div>
+
+            <div id="page-recs" class="page">
+                <div class="section-title">为你推荐 (AI)</div>
+                <div class="grid">
+                    <div class="card" onclick="viewProduct('https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?ixlib=rb-4.0.3&w=400', '简约通勤白衬衫', '¥299')">
+                        <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Fashion">
+                        <div class="card-info">
+                            <div class="card-title">简约通勤白衬衫</div>
+                            <div class="card-price">¥299</div>
+                        </div>
+                    </div>
+                    <div class="card" onclick="viewProduct('https://images.unsplash.com/photo-1539008835657-9e8e9680c956?ixlib=rb-4.0.3&w=400', '丝绒晚礼服', '¥1299')">
+                        <img src="https://images.unsplash.com/photo-1539008835657-9e8e9680c956?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Fashion">
+                        <div class="card-info">
+                            <div class="card-title">丝绒晚礼服</div>
+                            <div class="card-price">¥1,299</div>
+                        </div>
+                    </div>
+                    <div class="card" onclick="viewProduct('https://images.unsplash.com/photo-1434389677669-e08b4cac3105?ixlib=rb-4.0.3&w=400', '复古丹宁外套', '¥459')">
+                        <img src="https://images.unsplash.com/photo-1434389677669-e08b4cac3105?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Fashion">
+                        <div class="card-info">
+                            <div class="card-title">复古丹宁外套</div>
+                            <div class="card-price">¥459</div>
+                        </div>
+                    </div>
+                    <div class="card" onclick="viewProduct('https://images.unsplash.com/photo-1550614000-4b9519e020b9?ixlib=rb-4.0.3&w=400', '设计师款风衣', '¥899')">
+                        <img src="https://images.unsplash.com/photo-1550614000-4b9519e020b9?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Fashion">
+                        <div class="card-info">
+                            <div class="card-title">设计师款风衣</div>
+                            <div class="card-price">¥899</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-tryon" class="page">
+                <div class="tryon-container">
+                    <img id="tryon-img" src="" class="tryon-image">
+                    <div style="position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); padding: 5px 10px; border-radius: 10px; font-size: 12px;">
+                        ✨ AR 试穿模式开启
+                    </div>
+                </div>
+                <div class="product-details">
+                    <h2 id="product-name">Product Name</h2>
+                    <p id="product-price" style="color: var(--accent); font-size: 20px; font-weight: bold; margin: 5px 0;">¥0</p>
+                    <div class="color-dots">
+                        <div class="dot selected" style="background: #fff;"></div>
+                        <div class="dot" style="background: #000;"></div>
+                        <div class="dot" style="background: #8b5cf6;"></div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button class="btn btn-secondary" style="width: 40%;" onclick="addToFav()">收藏 ❤️</button>
+                        <button class="btn" style="width: 60%;">立即购买</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-profile" class="page">
+                <div class="profile-header">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80" class="avatar">
+                    <h2>Sarah Chen</h2>
+                    <p style="color: var(--text-gray);">时尚达人 / Level 5</p>
+                </div>
+                
+                <div class="menu-list">
+                    <div class="menu-item">
+                        <span>风格偏好</span>
+                        <span style="color: var(--text-gray);">></span>
+                    </div>
+                    <div class="menu-item">
+                        <span>尺码档案</span>
+                        <span style="color: var(--text-gray);">></span>
+                    </div>
+                    <div class="menu-item">
+                        <span>历史订单</span>
+                        <span style="color: var(--text-gray);">></span>
+                    </div>
+                    <div class="menu-item">
+                        <span>设置</span>
+                        <span style="color: var(--text-gray);">></span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-favorites" class="page">
+                <div class="section-title">我的收藏夹 ❤️</div>
+                <div class="menu-list" id="fav-list">
+                    <div class="menu-item">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?ixlib=rb-4.0.3&w=100" style="width:50px; height:50px; border-radius:8px; object-fit:cover;">
+                            <div>
+                                <div>简约白衬衫</div>
+                                <div style="color:var(--accent); font-size:12px;">¥299</div>
+                            </div>
+                        </div>
+                        <button style="background:none; border:none; color:white;">✕</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bottom-nav" id="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('page-recs', this)">
+                <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                <span>首页</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('page-favorites', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                <span>收藏</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('page-profile', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <span>我的</span>
+            </div>
+        </div>
+
+        <div class="home-indicator"></div>
+    </div>
+
+    <script>
+        // --- Navigation Logic ---
+        let historyStack = [];
+        let currentPage = 'page-home';
+
+        function showElement(id, show) {
+            const el = document.getElementById(id);
+            if(show) el.style.display = 'flex';
+            else el.style.display = 'none';
+        }
+
+        function updateNavVisibility(pageId) {
+            // Top Nav Visibility
+            const topNav = document.getElementById('top-nav');
+            const title = document.getElementById('page-title');
+            
+            if (pageId === 'page-home' || pageId === 'page-camera' || pageId === 'page-analysis') {
+                topNav.style.display = 'none';
+            } else {
+                topNav.style.display = 'flex';
+                if(pageId === 'page-recs') title.innerText = "AI 推荐";
+                if(pageId === 'page-tryon') title.innerText = "AR 试穿";
+                if(pageId === 'page-profile') title.innerText = "个人中心";
+                if(pageId === 'page-favorites') title.innerText = "收藏夹";
+            }
+
+            // Bottom Nav Visibility
+            const bottomNav = document.getElementById('bottom-nav');
+            if (['page-home', 'page-guide', 'page-camera', 'page-analysis', 'page-tryon'].includes(pageId)) {
+                bottomNav.style.display = 'none';
+            } else {
+                bottomNav.style.display = 'flex';
+            }
+        }
+
+        function goToPage(pageId) {
+            // Hide current
+            document.getElementById(currentPage).classList.remove('active');
+            
+            // Add to history if needed (simplified)
+            historyStack.push(currentPage);
+            
+            // Show new
+            document.getElementById(pageId).classList.add('active');
+            currentPage = pageId;
+            
+            updateNavVisibility(pageId);
+        }
+
+        function goBack() {
+            if (historyStack.length > 0) {
+                document.getElementById(currentPage).classList.remove('active');
+                const prevPage = historyStack.pop();
+                document.getElementById(prevPage).classList.add('active');
+                currentPage = prevPage;
+                updateNavVisibility(prevPage);
+            }
+        }
+
+        function switchTab(pageId, element) {
+            // Simple switch for main tabs, clears scanning history
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            currentPage = pageId;
+            
+            // Update icon active state
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+            
+            updateNavVisibility(pageId);
+            historyStack = ['page-recs']; // Reset history roughly
+        }
+
+        // --- Feature Logic ---
+
+        function startScan() {
+            // Simulate taking photo then moving to analysis
+            // Flash effect
+            const cam = document.getElementById('page-camera');
+            cam.style.opacity = 0;
+            setTimeout(() => {
+                cam.style.opacity = 1;
+                goToPage('page-analysis');
+                
+                // Fake AI Loading time
+                setTimeout(() => {
+                    goToPage('page-recs');
+                }, 3000); // 3 seconds analysis
+            }, 200);
+        }
+
+        function viewProduct(imgSrc, name, price) {
+            document.getElementById('tryon-img').src = imgSrc;
+            document.getElementById('product-name').innerText = name;
+            document.getElementById('product-price').innerText = price;
+            goToPage('page-tryon');
+        }
+
+        function addToFav() {
+            const btn = event.target;
+            btn.innerText = "已收藏 ❤️";
+            btn.style.background = "var(--accent)";
+            
+            // Add to DOM list simply
+            const name = document.getElementById('product-name').innerText;
+            const price = document.getElementById('product-price').innerText;
+            const img = document.getElementById('tryon-img').src;
+            
+            const html = `
+            <div class="menu-item">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="${img}" style="width:50px; height:50px; border-radius:8px; object-fit:cover;">
+                    <div>
+                        <div>${name}</div>
+                        <div style="color:var(--accent); font-size:12px;">${price}</div>
+                    </div>
+                </div>
+                <button style="background:none; border:none; color:white;">✕</button>
+            </div>`;
+            
+            document.getElementById('fav-list').insertAdjacentHTML('beforeend', html);
+        }
+
+        // Init
+        updateNavVisibility('page-home');
+
+    </script>
+</body>
+</html>
